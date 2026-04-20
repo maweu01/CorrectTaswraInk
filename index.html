@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="Taswira Space Ink — The Cartographic Artistry Engine. Design, annotate, and export 4K/8K map posters." />
+  <meta name="theme-color" content="#06070F" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Taswira" />
+  <title>Taswira Space Ink v2</title>
+
+  <!-- MapLibre GL JS -->
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.1.3/dist/maplibre-gl.css" />
+  <script src="https://unpkg.com/maplibre-gl@4.1.3/dist/maplibre-gl.js"></script>
+
+  <!-- jsPDF for PDF export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <!-- Google Fonts: Syne (display) + JetBrains Mono (code/coords) + Outfit (UI) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Syne&display=swap:wght@400;500;600;700;800&family=JetBrains+Mono:ital,wght@0,300;0,400;0,700;1,400&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- Styles -->
+  <link rel="stylesheet" href="styles/main.css" />
+  <link rel="stylesheet" href="styles/panels.css" />
+  <link rel="stylesheet" href="styles/animations.css" />
+  <link rel="stylesheet" href="styles/mobile.css" />
+</head>
+<body>
+<div id="app" class="loading">
+
+  <!-- ══ LOADING SCREEN ══════════════════════════════════════════════════ -->
+  <div id="splash-screen">
+    <div class="splash-logo">
+      <svg width="52" height="52" viewBox="0 0 52 52" fill="none">
+        <circle cx="26" cy="26" r="24" stroke="url(#sg1)" stroke-width="1.5"/>
+        <path d="M12 26 Q18 16 26 26 Q34 36 40 26" stroke="url(#sg2)" stroke-width="2" fill="none"/>
+        <path d="M12 19 Q20 13 26 19 Q32 25 40 19" stroke="#00C9A7" stroke-width="1" fill="none" opacity="0.7"/>
+        <path d="M12 33 Q20 39 26 33 Q32 27 40 33" stroke="#00C9A7" stroke-width="1" fill="none" opacity="0.7"/>
+        <circle cx="26" cy="26" r="3.5" fill="url(#sg1)"/>
+        <defs>
+          <linearGradient id="sg1" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#5B8DEF"/>
+            <stop offset="100%" stop-color="#A78BFA"/>
+          </linearGradient>
+          <linearGradient id="sg2" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#5B8DEF"/>
+            <stop offset="100%" stop-color="#00C9A7"/>
+          </linearGradient>
+        </defs>
+      </svg>
+    </div>
+    <div class="splash-title">Taswira Space Ink</div>
+    <div class="splash-sub">Cartographic Artistry Engine v2</div>
+    <div class="splash-loader">
+      <div class="splash-bar"></div>
+    </div>
+    <div class="splash-status" id="splash-status">Initializing engine…</div>
+  </div>
+
+  <!-- ══ TOP TOOLBAR ════════════════════════════════════════════════════ -->
+  <header id="toolbar">
+    <div class="toolbar-brand">
+      <svg width="22" height="22" viewBox="0 0 52 52" fill="none">
+        <circle cx="26" cy="26" r="24" stroke="url(#tg1)" stroke-width="1.5"/>
+        <path d="M12 26 Q18 16 26 26 Q34 36 40 26" stroke="url(#tg2)" stroke-width="2" fill="none"/>
+        <circle cx="26" cy="26" r="3" fill="url(#tg1)"/>
+        <defs>
+          <linearGradient id="tg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#5B8DEF"/><stop offset="100%" stop-color="#A78BFA"/></linearGradient>
+          <linearGradient id="tg2" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#5B8DEF"/><stop offset="100%" stop-color="#00C9A7"/></linearGradient>
+        </defs>
+      </svg>
+      <span class="brand-name">Taswira <em>Space Ink</em></span>
+      <span class="brand-version">v2</span>
+    </div>
+
+    <div class="toolbar-search">
+      <input type="text" id="city-search" placeholder="Search any city, landmark, or coordinates…" autocomplete="off" />
+      <div class="search-icon">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+        </svg>
+      </div>
+      <div id="search-dropdown" class="search-dropdown"></div>
+    </div>
+
+    <div class="toolbar-actions">
+      <button class="tb-btn" id="btn-add-text" title="Add text overlay (T)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/>
+        </svg>
+        Text
+      </button>
+      <button class="tb-btn" id="btn-load-geojson" title="Load GeoJSON file">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
+        </svg>
+        GeoJSON
+      </button>
+      <button class="tb-btn" id="btn-load-uav" title="Load UAV flight path">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+        </svg>
+        UAV
+      </button>
+      <div class="tb-divider"></div>
+      <button class="tb-btn tb-btn-share" id="btn-share" title="Share map link">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/>
+          <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+        </svg>
+        Share
+      </button>
+      <button class="tb-btn tb-btn-export" id="btn-export-quick">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        Export
+      </button>
+    </div>
+  </header>
+
+  <!-- ══ MAIN LAYOUT ════════════════════════════════════════════════════ -->
+  <div id="main-layout">
+
+    <!-- ── LEFT PANEL ───────────────────────────────────────────────── -->
+    <aside id="panel-left">
+      <!-- Panel nav icons -->
+      <nav id="panel-nav">
+        <button class="nav-btn active" data-panel="location" title="Location">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
+          </svg>
+        </button>
+        <button class="nav-btn" data-panel="theme" title="Themes">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/>
+            <circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/>
+            <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>
+          </svg>
+        </button>
+        <button class="nav-btn" data-panel="text" title="Text Overlays">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/>
+          </svg>
+        </button>
+        <button class="nav-btn" data-panel="layers" title="Layers & GeoJSON">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>
+          </svg>
+        </button>
+        <button class="nav-btn" data-panel="uav" title="UAV / Flight Paths">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+          </svg>
+        </button>
+        <button class="nav-btn" data-panel="export" title="Export Settings">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+            <rect x="6" y="14" width="12" height="8"/>
+          </svg>
+        </button>
+      </nav>
+
+      <!-- Panel content sections -->
+      <div id="panel-content">
+
+        <!-- LOCATION panel -->
+        <div class="panel-section active" id="panel-location">
+          <div class="ps-header">
+            <span class="ps-title">Location</span>
+          </div>
+
+          <div class="coord-display">
+            <div class="coord-box">
+              <div class="coord-label">LAT</div>
+              <div class="coord-val" id="disp-lat">—</div>
+            </div>
+            <div class="coord-box">
+              <div class="coord-label">LON</div>
+              <div class="coord-val" id="disp-lon">—</div>
+            </div>
+            <div class="coord-box">
+              <div class="coord-label">ALT</div>
+              <div class="coord-val" id="disp-zoom">—</div>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label">Jump to Coordinates</label>
+            <div class="field-row">
+              <input type="number" class="field-input" id="input-lat" placeholder="Lat" step="0.0001" />
+              <input type="number" class="field-input" id="input-lon" placeholder="Lon" step="0.0001" />
+            </div>
+            <button class="btn-action" id="btn-goto-coords">→ Go to Coordinates</button>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label">Map View</label>
+            <div class="slider-row">
+              <span>Zoom</span>
+              <input type="range" id="sl-zoom" min="2" max="18" step="0.25" value="12" />
+              <span class="slider-val" id="lbl-zoom">12</span>
+            </div>
+            <div class="slider-row">
+              <span>Bearing</span>
+              <input type="range" id="sl-bearing" min="-180" max="180" step="1" value="0" />
+              <span class="slider-val" id="lbl-bearing">0°</span>
+            </div>
+            <div class="slider-row">
+              <span>Pitch</span>
+              <input type="range" id="sl-pitch" min="0" max="65" step="1" value="0" />
+              <span class="slider-val" id="lbl-pitch">0°</span>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label">Preset Cities</label>
+            <div class="preset-grid">
+              <button class="preset-btn" data-preset="mombasa">
+                <span class="preset-icon">🌊</span>
+                <span>Mombasa</span>
+              </button>
+              <button class="preset-btn" data-preset="nairobi">
+                <span class="preset-icon">🏙</span>
+                <span>Nairobi</span>
+              </button>
+              <button class="preset-btn" data-preset="lagos">
+                <span class="preset-icon">🌆</span>
+                <span>Lagos</span>
+              </button>
+              <button class="preset-btn" data-preset="cairo">
+                <span class="preset-icon">🏛</span>
+                <span>Cairo</span>
+              </button>
+              <button class="preset-btn" data-preset="cape-town">
+                <span class="preset-icon">⛰</span>
+                <span>Cape Town</span>
+              </button>
+              <button class="preset-btn" data-preset="zanzibar">
+                <span class="preset-icon">🏝</span>
+                <span>Zanzibar</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- THEME panel -->
+        <div class="panel-section" id="panel-theme">
+          <div class="ps-header">
+            <span class="ps-title">Themes</span>
+          </div>
+
+          <div class="ai-widget">
+            <div class="ai-badge">
+              <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+              AI STYLE ENGINE
+            </div>
+            <label class="field-label">Describe your map vibe</label>
+            <div class="ai-input-row">
+              <input type="text" class="field-input" id="ai-prompt" placeholder="e.g. Nairobi at dusk, amber glow and dark glass…" />
+              <button class="btn-ai" id="btn-ai-generate" title="Generate AI theme">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <label class="field-label" style="margin-top:14px">Style Presets</label>
+          <div class="theme-grid" id="theme-grid"></div>
+
+          <div class="field-group" style="margin-top:14px">
+            <label class="field-label">Custom Layer Colors</label>
+            <div class="color-grid" id="custom-colors">
+              <div class="color-row"><span>Background</span><input type="color" id="cc-bg" value="#111827" /></div>
+              <div class="color-row"><span>Water</span><input type="color" id="cc-water" value="#1e3a5f" /></div>
+              <div class="color-row"><span>Roads</span><input type="color" id="cc-road" value="#2d3748" /></div>
+              <div class="color-row"><span>Parks</span><input type="color" id="cc-park" value="#1a3a2a" /></div>
+              <div class="color-row"><span>Buildings</span><input type="color" id="cc-building" value="#374151" /></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TEXT panel -->
+        <div class="panel-section" id="panel-text">
+          <div class="ps-header">
+            <span class="ps-title">Text Overlays</span>
+            <button class="ps-action" id="btn-add-text-panel">+ Add</button>
+          </div>
+
+          <div class="text-list" id="text-layer-list">
+            <div class="empty-state">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/>
+              </svg>
+              <p>No text overlays yet.<br/>Click "+ Add" or press T to add text.</p>
+            </div>
+          </div>
+
+          <!-- Text style controls (shown when text selected) -->
+          <div class="text-controls" id="text-style-controls" style="display:none">
+            <div class="tc-header">
+              <span id="tc-label">Selected Text</span>
+              <button class="btn-icon-sm danger" id="btn-delete-text" title="Delete">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+                </svg>
+              </button>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label">Content</label>
+              <input type="text" class="field-input" id="tc-content" placeholder="Enter text…" />
+            </div>
+
+            <div class="field-group">
+              <label class="field-label">Font & Size</label>
+              <div class="field-row">
+                <select class="field-input" id="tc-font" style="flex:2">
+                  <option value="Syne">Syne</option>
+                  <option value="JetBrains Mono">JetBrains Mono</option>
+                  <option value="Outfit">Outfit</option>
+                  <option value="serif">Serif</option>
+                  <option value="Georgia">Georgia</option>
+                  <option value="Impact">Impact</option>
+                  <option value="Courier New">Courier New</option>
+                </select>
+                <input type="number" class="field-input" id="tc-size" value="48" min="8" max="300" style="flex:1" />
+              </div>
+              <div class="toggle-row">
+                <button class="style-toggle" id="tc-bold" title="Bold">B</button>
+                <button class="style-toggle" id="tc-italic" title="Italic"><em>I</em></button>
+                <div class="style-group-label">Style</div>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label">Color</label>
+              <div class="color-row"><span>Fill</span><input type="color" id="tc-color" value="#ffffff" /></div>
+            </div>
+
+            <div class="effect-group">
+              <div class="effect-header">
+                <label class="field-label" style="margin:0">Gradient</label>
+                <button class="toggle-switch" id="tc-grad-on">
+                  <div class="ts-thumb"></div>
+                </button>
+              </div>
+              <div class="effect-body" id="tc-grad-body" style="display:none">
+                <div class="color-row"><span>From</span><input type="color" id="tc-grad-from" value="#5B8DEF" /></div>
+                <div class="color-row"><span>To</span><input type="color" id="tc-grad-to" value="#A78BFA" /></div>
+                <div class="slider-row">
+                  <span>Angle</span>
+                  <input type="range" id="tc-grad-angle" min="0" max="360" value="90" />
+                  <span class="slider-val" id="lbl-grad-angle">90°</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="effect-group">
+              <div class="effect-header">
+                <label class="field-label" style="margin:0">Glow</label>
+                <button class="toggle-switch" id="tc-glow-on">
+                  <div class="ts-thumb"></div>
+                </button>
+              </div>
+              <div class="effect-body" id="tc-glow-body" style="display:none">
+                <div class="color-row"><span>Color</span><input type="color" id="tc-glow-color" value="#5B8DEF" /></div>
+                <div class="slider-row">
+                  <span>Blur</span>
+                  <input type="range" id="tc-glow-blur" min="0" max="60" value="20" />
+                  <span class="slider-val" id="lbl-glow-blur">20px</span>
+                </div>
+                <div class="slider-row">
+                  <span>Spread</span>
+                  <input type="range" id="tc-glow-spread" min="1" max="5" value="2" />
+                  <span class="slider-val" id="lbl-glow-spread">2×</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="effect-group">
+              <div class="effect-header">
+                <label class="field-label" style="margin:0">Stroke Outline</label>
+                <button class="toggle-switch" id="tc-stroke-on">
+                  <div class="ts-thumb"></div>
+                </button>
+              </div>
+              <div class="effect-body" id="tc-stroke-body" style="display:none">
+                <div class="color-row"><span>Color</span><input type="color" id="tc-stroke-color" value="#000000" /></div>
+                <div class="slider-row">
+                  <span>Width</span>
+                  <input type="range" id="tc-stroke-width" min="1" max="20" value="2" />
+                  <span class="slider-val" id="lbl-stroke-width">2px</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="effect-group">
+              <div class="effect-header">
+                <label class="field-label" style="margin:0">Drop Shadow</label>
+                <button class="toggle-switch" id="tc-shadow-on">
+                  <div class="ts-thumb"></div>
+                </button>
+              </div>
+              <div class="effect-body" id="tc-shadow-body" style="display:none">
+                <div class="color-row"><span>Color</span><input type="color" id="tc-shadow-color" value="#000000" /></div>
+                <div class="slider-row">
+                  <span>Blur</span>
+                  <input type="range" id="tc-shadow-blur" min="0" max="40" value="10" />
+                  <span class="slider-val" id="lbl-shadow-blur">10px</span>
+                </div>
+                <div class="slider-row">
+                  <span>Offset X</span>
+                  <input type="range" id="tc-shadow-x" min="-20" max="20" value="2" />
+                  <span class="slider-val" id="lbl-shadow-x">2px</span>
+                </div>
+                <div class="slider-row">
+                  <span>Offset Y</span>
+                  <input type="range" id="tc-shadow-y" min="-20" max="20" value="4" />
+                  <span class="slider-val" id="lbl-shadow-y">4px</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <div class="slider-row">
+                <span>Rotation</span>
+                <input type="range" id="tc-rotation" min="-180" max="180" value="0" />
+                <span class="slider-val" id="lbl-rotation">0°</span>
+              </div>
+              <div class="slider-row">
+                <span>Opacity</span>
+                <input type="range" id="tc-opacity" min="0" max="100" value="100" />
+                <span class="slider-val" id="lbl-opacity">100%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- LAYERS panel -->
+        <div class="panel-section" id="panel-layers">
+          <div class="ps-header">
+            <span class="ps-title">Layers</span>
+            <button class="ps-action" id="btn-add-layer">+ Import</button>
+          </div>
+
+          <div class="layer-list" id="geojson-layer-list">
+            <div class="empty-state">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <polygon points="12 2 2 7 12 12 22 7 12 2"/>
+                <polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>
+              </svg>
+              <p>No GeoJSON layers loaded.<br/>Click "+ Import" to load a file.</p>
+            </div>
+          </div>
+
+          <div class="field-group" style="margin-top:12px">
+            <label class="field-label">Map Layers</label>
+            <div class="map-layer-toggles" id="map-layer-toggles">
+              <div class="layer-toggle-row">
+                <div class="lt-info"><div class="lt-dot" style="background:#4B9CD3"></div><span>Water</span></div>
+                <button class="toggle-switch active" data-layer="water"><div class="ts-thumb"></div></button>
+              </div>
+              <div class="layer-toggle-row">
+                <div class="lt-info"><div class="lt-dot" style="background:#52B788"></div><span>Parks & Green</span></div>
+                <button class="toggle-switch active" data-layer="parks"><div class="ts-thumb"></div></button>
+              </div>
+              <div class="layer-toggle-row">
+                <div class="lt-info"><div class="lt-dot" style="background:#C8A96E"></div><span>Buildings</span></div>
+                <button class="toggle-switch active" data-layer="buildings"><div class="ts-thumb"></div></button>
+              </div>
+              <div class="layer-toggle-row">
+                <div class="lt-info"><div class="lt-dot" style="background:#94A3B8"></div><span>Roads</span></div>
+                <button class="toggle-switch active" data-layer="roads"><div class="ts-thumb"></div></button>
+              </div>
+              <div class="layer-toggle-row">
+                <div class="lt-info"><div class="lt-dot" style="background:#E2E8F0"></div><span>Labels</span></div>
+                <button class="toggle-switch active" data-layer="labels"><div class="ts-thumb"></div></button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- UAV panel -->
+        <div class="panel-section" id="panel-uav">
+          <div class="ps-header">
+            <span class="ps-title">UAV / Flight Paths</span>
+          </div>
+
+          <div class="uav-status" id="uav-status">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+            </svg>
+            <p>No flight path loaded.<br/>Load a GeoJSON file with LineString features.</p>
+          </div>
+
+          <div class="uav-controls" id="uav-controls" style="display:none">
+            <div class="uav-info">
+              <div class="uav-stat"><span>Waypoints</span><strong id="uav-waypoints">0</strong></div>
+              <div class="uav-stat"><span>Distance</span><strong id="uav-distance">0 km</strong></div>
+              <div class="uav-stat"><span>Duration</span><strong id="uav-duration">0 min</strong></div>
+            </div>
+            <div class="uav-playback">
+              <button class="playback-btn" id="uav-rewind">⏮</button>
+              <button class="playback-btn primary" id="uav-play">▶</button>
+              <button class="playback-btn" id="uav-pause">⏸</button>
+              <button class="playback-btn" id="uav-stop">⏹</button>
+            </div>
+            <div class="slider-row">
+              <span>Speed</span>
+              <input type="range" id="uav-speed" min="1" max="20" value="5" />
+              <span class="slider-val" id="lbl-uav-speed">5×</span>
+            </div>
+            <div class="uav-telemetry" id="uav-telemetry">
+              <div class="telemetry-row"><span>Altitude</span><span id="tel-alt">—</span></div>
+              <div class="telemetry-row"><span>Speed</span><span id="tel-spd">—</span></div>
+              <div class="telemetry-row"><span>Heading</span><span id="tel-hdg">—</span></div>
+              <div class="telemetry-row"><span>Progress</span><span id="tel-prog">—</span></div>
+            </div>
+            <div class="field-group">
+              <label class="field-label">Path Style</label>
+              <div class="color-row"><span>Color</span><input type="color" id="uav-path-color" value="#F59E0B" /></div>
+              <div class="slider-row">
+                <span>Width</span>
+                <input type="range" id="uav-path-width" min="1" max="10" value="3" />
+                <span class="slider-val" id="lbl-uav-width">3px</span>
+              </div>
+              <div class="toggle-row">
+                <button class="toggle-switch active" id="uav-animate-toggle"><div class="ts-thumb"></div></button>
+                <span style="font-size:12px;color:var(--text-muted)">Animate path drawing</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- EXPORT panel -->
+        <div class="panel-section" id="panel-export">
+          <div class="ps-header">
+            <span class="ps-title">Export Settings</span>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label">Poster Layout</label>
+            <select class="field-input" id="exp-layout">
+              <option value="portrait_a3">Portrait A3 (297×420mm)</option>
+              <option value="portrait_a4">Portrait A4 (210×297mm)</option>
+              <option value="landscape_a3">Landscape A3 (420×297mm)</option>
+              <option value="square_12">Square 12×12 in</option>
+              <option value="story_916">Story 9:16 (1080×1920)</option>
+              <option value="post_11">Post 1:1 (1080×1080)</option>
+              <option value="ultrawide">Ultrawide 21:9</option>
+              <option value="custom">Custom…</option>
+            </select>
+            <div class="custom-dims" id="custom-dims" style="display:none">
+              <div class="field-row">
+                <input type="number" class="field-input" id="exp-w" placeholder="Width px" value="2480" />
+                <input type="number" class="field-input" id="exp-h" placeholder="Height px" value="3508" />
+              </div>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label">Export Format</label>
+            <div class="format-pills">
+              <button class="fpill active" data-fmt="png">PNG</button>
+              <button class="fpill" data-fmt="jpeg">JPEG</button>
+              <button class="fpill" data-fmt="svg">SVG</button>
+              <button class="fpill" data-fmt="pdf">PDF</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label">
+              Resolution
+              <span class="field-note" id="exp-size-note">~2480×3508 px</span>
+            </label>
+            <div class="res-grid">
+              <button class="res-btn" data-res="1">1× HD</button>
+              <button class="res-btn active" data-res="2">2× FHD</button>
+              <button class="res-btn" data-res="4">4× 4K</button>
+              <button class="res-btn" data-res="8">8× 8K</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label">Poster Typography</label>
+            <input type="text" class="field-input" id="exp-city" placeholder="City Name" value="Mombasa" />
+            <input type="text" class="field-input" id="exp-subtitle" placeholder="Subtitle / Country" value="Kenya · East Africa" style="margin-top:6px" />
+            <div class="toggle-row" style="margin-top:8px">
+              <button class="toggle-switch active" id="toggle-show-coords"><div class="ts-thumb"></div></button>
+              <span style="font-size:12px;color:var(--text-muted)">Show coordinates</span>
+            </div>
+            <div class="toggle-row">
+              <button class="toggle-switch active" id="toggle-show-scale"><div class="ts-thumb"></div></button>
+              <span style="font-size:12px;color:var(--text-muted)">Show scale bar</span>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label">JPEG Quality — <span id="lbl-jpeg-quality">92</span>%</label>
+            <input type="range" id="exp-jpeg-quality" min="50" max="100" value="92" />
+          </div>
+
+          <button class="btn-export-big" id="btn-export-main">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            Generate & Download
+          </button>
+        </div>
+
+      </div>
+    </aside>
+
+    <!-- ── CENTER: MAP CANVAS ────────────────────────────────────────── -->
+    <main id="canvas-area">
+      <!-- The map -->
+      <div id="map"></div>
+
+      <!-- Text overlay layer (absolutely positioned divs) -->
+      <div id="text-overlay-layer"></div>
+      <!-- Map Error Banner -->
+      <div id="map-error-banner">
+        <div class="meb-icon">🗺</div>
+        <div class="meb-title">Map Unavailable</div>
+        <div class="meb-msg">Could not connect to map tile servers.</div>
+        <button class="meb-retry" id="meb-retry-btn">↻ Retry</button>
+      </div>
+
+      <!-- Poster frame preview -->
+      <div id="poster-frame">
+        <div class="pf-corner tl"></div>
+        <div class="pf-corner tr"></div>
+        <div class="pf-corner bl"></div>
+        <div class="pf-corner br"></div>
+      </div>
+
+      <!-- Floating map controls -->
+      <div id="map-controls">
+        <button class="mc-btn" id="mc-zoom-in" title="Zoom In (+)">+</button>
+        <button class="mc-btn" id="mc-zoom-out" title="Zoom Out (−)">−</button>
+        <div class="mc-separator"></div>
+        <button class="mc-btn" id="mc-reset-north" title="Reset North">⊕</button>
+        <button class="mc-btn" id="mc-geolocate" title="My Location">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/>
+            <line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/>
+            <line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Status bar -->
+      <div id="status-bar">
+        <span id="sb-coords">0.0000°N  0.0000°E</span>
+        <span class="sb-sep">|</span>
+        <span id="sb-zoom-level">Z12</span>
+        <span class="sb-sep">|</span>
+        <span id="sb-style">Midnight Circuit</span>
+        <span class="sb-sep">|</span>
+        <span>© OpenStreetMap</span>
+      </div>
+    </main>
+
+  </div><!-- /main-layout -->
+
+  <!-- ══ MODALS ═════════════════════════════════════════════════════════ -->
+  <div id="modal-backdrop" class="modal-backdrop"></div>
+
+  <!-- GeoJSON import modal -->
+  <div class="modal" id="modal-geojson">
+    <div class="modal-header">
+      <h3>Import GeoJSON Layer</h3>
+      <button class="modal-close" data-close="modal-geojson">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="dropzone" id="geojson-dropzone">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+        </svg>
+        <p>Drop a .geojson or .json file here</p>
+        <span>or</span>
+        <button class="btn-action" id="geojson-file-btn">Browse Files</button>
+        <input type="file" id="geojson-file-input" accept=".geojson,.json" style="display:none" />
+      </div>
+      <div class="modal-or">— or paste JSON —</div>
+      <textarea class="field-input" id="geojson-paste" rows="8" placeholder='{"type":"FeatureCollection","features":[…]}'></textarea>
+      <div class="field-group" style="margin-top:12px">
+        <label class="field-label">Layer Name</label>
+        <input type="text" class="field-input" id="geojson-name" placeholder="My Layer" />
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-action secondary" data-close="modal-geojson">Cancel</button>
+      <button class="btn-action" id="btn-import-geojson">Import Layer</button>
+    </div>
+  </div>
+
+  <!-- UAV import modal -->
+  <div class="modal" id="modal-uav">
+    <div class="modal-header">
+      <h3>Load UAV Flight Path</h3>
+      <button class="modal-close" data-close="modal-uav">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="dropzone" id="uav-dropzone">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+        </svg>
+        <p>Drop a GeoJSON file with LineString features</p>
+        <span>or</span>
+        <button class="btn-action" id="uav-file-btn">Browse Files</button>
+        <input type="file" id="uav-file-input" accept=".geojson,.json" style="display:none" />
+      </div>
+      <div style="margin-top:12px">
+        <button class="btn-action secondary" id="btn-load-sample-uav" style="width:100%">
+          Load Sample Mombasa Survey Path
+        </button>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-action secondary" data-close="modal-uav">Cancel</button>
+    </div>
+  </div>
+
+  <!-- ══ EXPORT OVERLAY ════════════════════════════════════════════════ -->
+  <div id="export-overlay">
+    <div class="eo-card">
+      <div class="eo-spinner">
+        <svg width="48" height="48" viewBox="0 0 50 50">
+          <circle cx="25" cy="25" r="20" fill="none" stroke="var(--border)" stroke-width="3"/>
+          <circle cx="25" cy="25" r="20" fill="none" stroke="var(--primary)" stroke-width="3"
+            stroke-dasharray="31.4" stroke-dashoffset="31.4" stroke-linecap="round"
+            style="transform-origin:center;animation:spin 1.4s linear infinite"/>
+        </svg>
+      </div>
+      <div class="eo-title">Rendering Poster</div>
+      <div class="eo-sub" id="eo-status">Preparing canvas…</div>
+      <div class="eo-progress-bar"><div class="eo-progress-fill" id="eo-progress"></div></div>
+    </div>
+  </div>
+
+  <!-- ══ TOAST SYSTEM ═══════════════════════════════════════════════════ -->
+  <div id="toast-container"></div>
+
+</div><!-- /app -->
+
+<!-- JS Modules (ES modules, requires server) -->
+<script type="module" src="src/app.js"></script>
+
+</body>
+</html>

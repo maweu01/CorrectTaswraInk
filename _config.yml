@@ -1,0 +1,21 @@
+# Taswira Space Ink — GitHub Pages Config
+# Tells Jekyll to pass through all files as-is
+
+# Bypass Jekyll processing entirely
+# (prevents Jekyll from mangling src/ files)
+
+# Include dotfiles and files starting with underscore
+include:
+  - "_headers"
+  - "sw.js"
+  - "manifest.json"
+
+# Exclude dev/test files from Pages build
+exclude:
+  - "node_modules"
+  - "tests"
+  - ".github"
+  - "DEPLOYMENT.md"
+  - "docker-compose.yml"
+  - "Dockerfile"
+  - "nginx.conf"
